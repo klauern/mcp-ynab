@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+import asyncio
 import inspect
 import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Annotated, Any, Optional
+from unittest.mock import AsyncMock, Mock, call
 
 import pytest
 from pydantic import BaseModel, Field
 
 import mcp_ynab.server as server
 from mcp_ynab.code_mode import build_spec, generate_stubs, run_code, run_search
+from mcp_ynab.code_mode import runner as code_runner
 from mcp_ynab.code_mode.stubs import _annotation_name, _field_description
 from mcp_ynab.state import Preferences
 
@@ -169,6 +172,23 @@ async def test_run_code_handles_large_rpc_payload() -> None:
     )
     assert result.ok is True, result.error
     assert result.result == 200_000
+
+
+@pytest.mark.asyncio
+async def test_result_followed_by_missed_grace_kills_and_reaps_process(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proc = Mock(returncode=None)
+    proc.stdin.drain = AsyncMock()
+    proc.wait = AsyncMock(side_effect=[asyncio.TimeoutError, -9])
+    monkeypatch.setattr(code_runner.asyncio, "create_subprocess_exec", AsyncMock(return_value=proc))
+    monkeypatch.setattr(code_runner, "_serve", AsyncMock(return_value={"ok": True, "result": 42}))
+
+    result = await code_runner._run_in_subprocess({}, dispatch={}, ctx=None, timeout_s=1)
+
+    assert result.ok and result.result == 42
+    proc.assert_has_calls([call.wait(), call.kill(), call.wait()])
+    assert proc.wait.await_count == 2
 
 
 @pytest.mark.asyncio

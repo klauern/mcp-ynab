@@ -28,6 +28,7 @@ from typing import Any
 from pydantic import BaseModel
 from pydantic_core import to_jsonable_python
 
+from ..execution_budget import BudgetExpired, ExecutionBudget, execution_budget
 from ._sandbox import encode_frame, read_frame, wrap_code
 
 _WORKER_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_worker.py")
@@ -56,6 +57,9 @@ class CodeModeResult(BaseModel):
     error: str | None = None
     traceback: str | None = None
     truncated: bool = False
+    phase: str | None = None
+    effective_timeout_s: float | None = None
+    pending_mutation_sent: bool | None = None
 
 
 class CodeModeAuditError(ValueError):
@@ -169,6 +173,8 @@ async def _handle_rpc(
             "ok": True,
             "result": to_jsonable_python(result),
         }
+    except BudgetExpired:
+        raise
     except Exception as exc:  # surface tool errors to the snippet, don't crash the bridge
         return {
             "type": "rpc_result",
@@ -223,6 +229,7 @@ async def _run_in_subprocess(
     dispatch: dict[tuple[str, str], Any],
     ctx: Any,
     timeout_s: float,
+    confirmation_timeout_s: float = 60.0,
 ) -> CodeModeResult:
     proc = await asyncio.create_subprocess_exec(
         sys.executable,
@@ -231,12 +238,14 @@ async def _run_in_subprocess(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    assert proc.stdin is not None
-    proc.stdin.write(encode_frame(startup))
-    await proc.stdin.drain()
-
+    budget = ExecutionBudget(timeout_s, confirmation_timeout_s)
+    budget_token = execution_budget.set(budget)
     try:
-        frame = await asyncio.wait_for(_serve(proc, dispatch, ctx), timeout=timeout_s)
+        async with budget.timer:
+            assert proc.stdin is not None
+            proc.stdin.write(encode_frame(startup))
+            await proc.stdin.drain()
+            frame = await _serve(proc, dispatch, ctx)
         # The child emits its result frame as its last act, then exits. Close its
         # stdin and give it a brief grace period to wind down on its own.
         if proc.stdin is not None and not proc.stdin.is_closing():
@@ -247,8 +256,23 @@ async def _run_in_subprocess(
             pass
     except asyncio.TimeoutError:
         # _serve exceeded the wall clock: hard-kill non-cooperative user code.
-        return CodeModeResult(ok=False, error="timeout")
+        if budget.phase == "confirmation":
+            return CodeModeResult(
+                ok=False,
+                error=(
+                    "confirmation_timeout: The Code Mode confirmation budget expired. "
+                    "The pending mutation was not sent. Earlier calls in the snippet may have "
+                    "completed; check their state before retrying."
+                ),
+                phase="confirmation",
+                effective_timeout_s=confirmation_timeout_s,
+                pending_mutation_sent=False,
+            )
+        return CodeModeResult(
+            ok=False, error="timeout", phase="execution", effective_timeout_s=timeout_s
+        )
     finally:
+        execution_budget.reset(budget_token)
         # Backstop: never leave a child running (covers timeout, cancellation,
         # and a child that ignored the stdin EOF).
         if proc.returncode is None:
@@ -265,6 +289,7 @@ async def run_code(
     ctx: Any = None,
     mutations_enabled: bool = False,
     timeout_s: float = 10.0,
+    confirmation_timeout_s: float = 60.0,
     max_output_chars: int = 8192,
 ) -> CodeModeResult:
     """Audit and execute ``code`` as the body of an async ``__main__`` in a child process."""
@@ -283,7 +308,13 @@ async def run_code(
         "write": [method for (ns, method) in dispatch if ns == "write"],
         "filename": "<ynab-code-mode>",
     }
-    return await _run_in_subprocess(startup, dispatch=dispatch, ctx=ctx, timeout_s=timeout_s)
+    return await _run_in_subprocess(
+        startup,
+        dispatch=dispatch,
+        ctx=ctx,
+        timeout_s=timeout_s,
+        confirmation_timeout_s=confirmation_timeout_s,
+    )
 
 
 async def run_search(

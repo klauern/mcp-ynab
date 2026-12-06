@@ -59,6 +59,7 @@ from .formatters import (  # noqa: F401
     _format_dollar_amount,
     _process_category_data,
 )
+from .execution_budget import elicit_with_budget
 from .state import (
     YNABResources,
     _load_json_file,  # noqa: F401
@@ -127,7 +128,8 @@ async def _resolve_budget_id(client: ApiClient, ctx: Optional[Context]) -> str:
         )
 
     options = "\n".join(f"{i + 1}. {b.name} (id={b.id})" for i, b in enumerate(budgets))
-    result = await ctx.elicit(
+    result = await elicit_with_budget(
+        ctx,
         message=f"Multiple YNAB budgets found. Choose one:\n{options}",
         schema=_BudgetChoice,
     )

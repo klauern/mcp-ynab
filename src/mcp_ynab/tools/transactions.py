@@ -31,6 +31,7 @@ from ynab.models.transaction_flag_color import TransactionFlagColor
 from ynab.rest import ApiException
 
 from .. import server as _s
+from ..execution_budget import elicit_with_budget
 from ..date_bounds import ALL_HISTORY_SINCE_DATE, utc_now, utc_today
 from ..formatters import _build_markdown_table
 from ..money import decimal_to_milliunits
@@ -205,7 +206,7 @@ async def _elicit_category(
     ctx: Context, records: List[Dict[str, Any]], message: str
 ) -> Optional[str]:
     """Elicit a category choice; ``index=0`` and decline/cancel return ``None``."""
-    result = await ctx.elicit(message=message, schema=_CategoryChoice)
+    result = await elicit_with_budget(ctx, message=message, schema=_CategoryChoice)
     if result.action != "accept":
         return None
     choice = result.data
@@ -269,7 +270,7 @@ async def _confirm_create_transaction(
         category_name=category_name,
         memo=memo,
     )
-    result = await ctx.elicit(message=message, schema=_PostConfirmation)
+    result = await elicit_with_budget(ctx, message=message, schema=_PostConfirmation)
     if result.action != "accept":
         return False
     return bool(result.data.confirm)
@@ -1313,7 +1314,7 @@ async def delete_transaction(
                 f"- **Category:** {category}{memo_part}\n\n"
                 "This cannot be undone."
             )
-            result = await ctx.elicit(message=message, schema=_PostConfirmation)
+            result = await elicit_with_budget(ctx, message=message, schema=_PostConfirmation)
             if result.action != "accept" or not result.data.confirm:
                 return f"Delete of transaction {transaction_id} cancelled."
 

@@ -46,6 +46,7 @@ async def execute(
         ctx=ctx,
         mutations_enabled=mutations_enabled,
         timeout_s=timeout_s,
+        confirmation_timeout_s=prefs.code_mode_confirmation_timeout_s,
         max_output_chars=prefs.code_mode_max_output_chars,
     )
     return result.model_dump(mode="json")

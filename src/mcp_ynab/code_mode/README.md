@@ -155,4 +155,7 @@ treat it as a hardened sandbox for arbitrary adversarial Python.
 MCP form waits share a separate `code_mode_confirmation_timeout_s` allowance
 (default 60 seconds, maximum 300) per Code Mode call. After a form response,
 execution resumes with its remaining time. A confirmation timeout does not
-undo earlier calls in the same snippet; check their state before retrying.
+undo earlier calls in the same snippet; check their state before retrying. The
+execution timer starts after the child process is spawned, so process startup,
+form waits, and post-result child cleanup are excluded from that execution
+allowance.

@@ -30,21 +30,26 @@ class ExecutionBudget:
         if self.remaining_confirmation <= 0:
             raise BudgetExpired
         start = loop.time()
-        self.timer.reschedule(start + self.remaining_confirmation)
+        confirmation_deadline = start + self.remaining_confirmation
+        self.timer.reschedule(confirmation_deadline)
+        end_time: float | None = None
         try:
             result = await ctx.elicit(**kwargs)
-            # A client that suppresses cancellation must not revive an expired request.
-            if self.timer.expired() or loop.time() >= start + self.remaining_confirmation:
+            # Take one timestamp at form completion for validation, charging, and resuming.
+            end_time = loop.time()
+            if self.timer.expired() or end_time >= confirmation_deadline:
                 raise BudgetExpired
             task = asyncio.current_task()
             if task is not None and task.cancelling():
                 raise asyncio.CancelledError
             return result
         finally:
-            self.remaining_confirmation -= loop.time() - start
-            if not self.timer.expired() and self.remaining_confirmation > 0:
+            if end_time is None:
+                end_time = loop.time()
+            self.remaining_confirmation = max(0.0, confirmation_deadline - end_time)
+            if not self.timer.expired() and end_time < confirmation_deadline:
                 self.phase = "execution"
-                self.timer.reschedule(loop.time() + self.remaining_execution)
+                self.timer.reschedule(end_time + self.remaining_execution)
 
 
 execution_budget: ContextVar[ExecutionBudget | None] = ContextVar("execution_budget", default=None)

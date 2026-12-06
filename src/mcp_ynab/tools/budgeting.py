@@ -24,6 +24,7 @@ from ynab.models.save_payee import SavePayee
 from ynab.models.save_transaction_with_id_or_import_id import SaveTransactionWithIdOrImportId
 
 from .. import server as _s
+from ..execution_budget import elicit_with_budget
 from ..date_bounds import ALL_HISTORY_SINCE_DATE, utc_today
 from ..money import currency_info_or_none, decimal_to_milliunits
 from ..formatters import (
@@ -315,7 +316,7 @@ async def move_money(
 
             if from_category_id is None:
                 msg = f"Choose the source category (move money FROM):\n{options}"
-                result = await ctx.elicit(message=msg, schema=_s._CategoryChoice)
+                result = await elicit_with_budget(ctx, message=msg, schema=_s._CategoryChoice)
                 if result.action != "accept" or result.data.index == 0:
                     return "move_money cancelled: no source category selected."
                 idx = result.data.index
@@ -325,7 +326,7 @@ async def move_money(
 
             if to_category_id is None:
                 msg = f"Choose the destination category (move money TO):\n{options}"
-                result = await ctx.elicit(message=msg, schema=_s._CategoryChoice)
+                result = await elicit_with_budget(ctx, message=msg, schema=_s._CategoryChoice)
                 if result.action != "accept" or result.data.index == 0:
                     return "move_money cancelled: no destination category selected."
                 idx = result.data.index

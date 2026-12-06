@@ -203,7 +203,13 @@ class Preferences(BaseModel):
         default=10.0,
         gt=0,
         le=60.0,
-        description="Maximum Code Mode execution timeout, in seconds.",
+        description="Maximum Code Mode execution time, excluding form waits, in seconds.",
+    )
+    code_mode_confirmation_timeout_s: float = Field(
+        default=60.0,
+        gt=0,
+        le=300.0,
+        description="Total time allowed for all Code Mode form waits, in seconds.",
     )
     code_mode_max_output_chars: int = Field(
         default=8192,

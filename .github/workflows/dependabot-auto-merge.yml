@@ -1,29 +1,40 @@
 name: Dependabot auto-merge
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-
-permissions:
-  contents: write
-  pull-requests: write
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
 
 jobs:
   merge:
+    # Opt in only after CI is required on main and release pushes are accounted for.
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.actor.login == 'dependabot[bot]'
+      vars.DEPENDABOT_AUTOMERGE == 'true' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Validate and squash-merge eligible Dependabot PR
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Enable auto-merge for eligible uv patch update
+        if: >-
+          steps.metadata.outputs.package-ecosystem == 'uv' &&
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_EVENT_PATH: ${{ github.event_path }}
-        run: python3 .github/scripts/auto_merge_dependabot.py
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEPENDENCY_NAMES: ${{ steps.metadata.outputs.dependency-names }}
+        run: |
+          [[ -n "$DEPENDENCY_NAMES" && "$DEPENDENCY_NAMES" != *,* ]] || exit 0
+          files=$(gh pr view "$PR_URL" --json files --jq '[.files[].path] == ["uv.lock"]')
+          [[ "$files" == true ]] || exit 0
+          gh pr merge "$PR_URL" --auto --squash --match-head-commit "$HEAD_SHA"

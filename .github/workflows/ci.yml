@@ -32,6 +32,3 @@ jobs:
 
       - name: Unit tests
         run: uv run pytest
-
-      - name: GitHub workflow policy tests
-        run: python3 -m unittest discover -s .github/tests

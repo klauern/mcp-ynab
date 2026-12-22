@@ -3,7 +3,7 @@
 This module is deliberately leaf-level: it imports only the standard library and
 ``pydantic_core``. It MUST NOT import :mod:`mcp_ynab.server` (or anything that
 transitively does), because the Code Mode worker loads it by file path inside a
-fresh, side-effect-free subprocess. Pulling in the server would build the FastMCP
+fresh, side-effect-free subprocess. Pulling in the server would build the MCPServer
 app and demand a YNAB API key in the child — exactly what subprocess isolation
 exists to avoid.
 """

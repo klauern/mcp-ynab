@@ -68,7 +68,7 @@ class CodeModeAuditError(ValueError):
 
 def _is_mutating_tool(tool: Any) -> bool:
     annotations = getattr(tool, "annotations", None)
-    return not bool(getattr(annotations, "readOnlyHint", False))
+    return not bool(getattr(annotations, "read_only_hint", False))
 
 
 def _audit_code(code: str, *, mutations_enabled: bool) -> ast.Module:

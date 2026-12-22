@@ -28,7 +28,7 @@ def test_mcp_tools_to_anthropic_maps_fields() -> None:
         SimpleNamespace(
             name="get_budgets",
             description="List budgets",
-            inputSchema={"type": "object", "properties": {"x": {"type": "string"}}},
+            input_schema={"type": "object", "properties": {"x": {"type": "string"}}},
         )
     ]
     [schema] = mcp_tools_to_anthropic(tools)
@@ -38,7 +38,7 @@ def test_mcp_tools_to_anthropic_maps_fields() -> None:
 
 
 def test_mcp_tools_to_anthropic_defaults_missing_schema_and_description() -> None:
-    tools = [SimpleNamespace(name="ping", description=None, inputSchema=None)]
+    tools = [SimpleNamespace(name="ping", description=None, input_schema=None)]
     [schema] = mcp_tools_to_anthropic(tools)
     assert schema["description"] == ""
     assert schema["input_schema"] == {"type": "object", "properties": {}}
@@ -153,7 +153,7 @@ def _make_fake_session_cls(tool_log: list):
             tool = SimpleNamespace(
                 name="execute",
                 description="run code",
-                inputSchema={"type": "object", "properties": {"code": {"type": "string"}}},
+                input_schema={"type": "object", "properties": {"code": {"type": "string"}}},
             )
             return SimpleNamespace(tools=[tool])
 

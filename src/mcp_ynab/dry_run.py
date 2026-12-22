@@ -53,7 +53,7 @@ def _write_intent(path: Path, tool_name: str, arguments: dict[str, Any]) -> dict
 def install_dry_run_interceptor(mcp: Any) -> None:
     """Replace registered YNAB write handlers with no-dispatch recorders.
 
-    FastMCP validates arguments before calling ``tool.fn``. Replacing every
+    MCPServer validates arguments before calling ``tool.fn``. Replacing every
     mutating handler (except the Code Mode dispatcher itself) therefore records
     the same validated payload for direct MCP calls and Code Mode's internal
     RPC dispatch, while making both YNAB and local-state mutations unreachable.
@@ -65,7 +65,7 @@ def install_dry_run_interceptor(mcp: Any) -> None:
     tools = mcp._tool_manager._tools
     for tool_name, tool in tools.items():
         annotations = getattr(tool, "annotations", None)
-        if tool_name in _EXCLUDED_TOOLS or bool(getattr(annotations, "readOnlyHint", False)):
+        if tool_name in _EXCLUDED_TOOLS or bool(getattr(annotations, "read_only_hint", False)):
             continue
         if getattr(tool, "_dry_run_intercepted", False):
             continue
@@ -74,7 +74,7 @@ def install_dry_run_interceptor(mcp: Any) -> None:
 
         @wraps(original)
         async def record(*args: Any, _tool_name: str = tool_name, **kwargs: Any) -> dict[str, Any]:
-            # FastMCP / Code Mode may inject Context. It is transport state,
+            # MCPServer / Code Mode may inject Context. It is transport state,
             # not part of the intended YNAB request, and is not JSON serializable.
             kwargs.pop("ctx", None)
             return _write_intent(path, _tool_name, kwargs)

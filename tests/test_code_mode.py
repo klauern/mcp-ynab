@@ -38,7 +38,7 @@ def _tool(name: str, fn: Any, arg_model: type[BaseModel], *, read_only: bool) ->
         description=f"{name} description",
         fn_metadata=FnMetadata(arg_model),
         context_kwarg=None,
-        annotations=SimpleNamespace(readOnlyHint=read_only),
+        annotations=SimpleNamespace(read_only_hint=read_only),
     )
 
 

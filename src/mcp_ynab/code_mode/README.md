@@ -37,7 +37,7 @@ set_preference(name="code_mode_replace_tools", value="false")
 When `code_mode_replace_tools` is true, the public MCP tool list keeps only the
 bootstrap tools plus `search` and `execute`: `ping`, `get_preferences`,
 `set_preference`, `set_api_key`, `clear_api_key`, and
-`set_preferred_budget_id`. The internal FastMCP registry is still populated so
+`set_preferred_budget_id`. The internal MCPServer registry is still populated so
 Code Mode can call the underlying tools, generate stubs, and build the search
 catalog.
 
@@ -63,7 +63,7 @@ Clients should read these resources before generating snippets:
   `ynab.read` and `ynab.write` namespaces.
 - `ynab://code-mode/examples`: curated snippets for common workflows.
 
-The stubs and search catalog are generated from the FastMCP tool registry. If a
+The stubs and search catalog are generated from the MCPServer tool registry. If a
 new tool is added and registered with the server, it appears automatically in
 the relevant namespace unless it is `search` or `execute` itself.
 

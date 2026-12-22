@@ -2,7 +2,7 @@
 
 The parent (:mod:`mcp_ynab.code_mode.runner`) spawns this script by **file
 path** — never as ``python -m mcp_ynab.code_mode._worker`` — so that importing
-the ``mcp_ynab`` package (which pulls in the FastMCP server and a YNAB API key)
+the ``mcp_ynab`` package (which pulls in the MCP server and a YNAB API key)
 never happens in the child. The only project code this module touches is the
 leaf ``_sandbox`` module, loaded directly by path below.
 

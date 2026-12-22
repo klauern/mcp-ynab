@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Any, Dict, List, Literal, Optional, cast
 from uuid import UUID
 
-from mcp.server.fastmcp import Context
+from mcp.server.mcpserver import Context
 from pydantic import BaseModel, Field
 from ynab.api_client import ApiClient
 from ynab.models.category_group_with_categories import CategoryGroupWithCategories
@@ -1281,7 +1281,7 @@ async def delete_transaction(
     Args:
         budget_id: The YNAB budget ID.
         transaction_id: The transaction ID to delete.
-        ctx: MCP context used to elicit confirmation (injected by FastMCP).
+        ctx: MCP context used to elicit confirmation (injected by MCPServer).
 
     Returns:
         A confirmation string. Raises ApiException on YNAB API errors (e.g.

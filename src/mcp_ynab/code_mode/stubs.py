@@ -127,7 +127,7 @@ def _stub_import_lines(lines: list[str]) -> list[str]:
 
 
 def _iter_mcp_tools(mcp: Any) -> list[tuple[str, Any]]:
-    # FastMCP has no stable public tool-enumeration API yet; isolate the
+    # MCPServer has no stable public tool-enumeration API yet; isolate the
     # private access here so an mcp upgrade only needs one fix point.
     return sorted(mcp._tool_manager._tools.items())
 

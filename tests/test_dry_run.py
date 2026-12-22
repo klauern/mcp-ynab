@@ -25,7 +25,7 @@ def _dry_run_mcp(original: Any) -> SimpleNamespace:
         fn=original,
         fn_metadata=SimpleNamespace(arg_model=_CategorizeArgs),
         context_kwarg=None,
-        annotations=SimpleNamespace(readOnlyHint=False),
+        annotations=SimpleNamespace(read_only_hint=False),
     )
     return SimpleNamespace(_tool_manager=SimpleNamespace(_tools={"categorize_transaction": tool}))
 

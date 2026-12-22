@@ -376,8 +376,8 @@ async def test_get_transactions_malformed_cache_records_forces_full_fetch(
 def test_adapter_tools_are_registered_with_canonical_names() -> None:
     tools = server.mcp._tool_manager._tools
 
-    assert tools["api_get_transactions"].annotations.readOnlyHint is True
-    assert tools["api_update_transaction"].annotations.readOnlyHint is False
+    assert tools["api_get_transactions"].annotations.read_only_hint is True
+    assert tools["api_update_transaction"].annotations.read_only_hint is False
     assert "ctx" not in tools["api_get_transactions"].parameters["properties"]
     assert "ctx" not in tools["api_update_transaction"].parameters["properties"]
 

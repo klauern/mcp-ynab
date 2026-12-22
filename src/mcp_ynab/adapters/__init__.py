@@ -201,6 +201,9 @@ def _construct_body_wrapper(body_wrapper: str, body: dict[str, Any]) -> Any:
             raise ValueError(f"Unknown body field(s): {sorted(unknown)}")
         payload = {key: value for key, value in body.items() if key in update_keys}
 
+    # Preserve SDK 4's wire behavior: only flag_color accepted an explicit null.
+    # SDK 6 would also clear the payee, category or memo on a partial update.
+    payload = {k: v for k, v in payload.items() if v is not None or k == "flag_color"}
     inner = inner_type(**payload)
     if not inner.model_dump(exclude_none=True):
         raise ValueError("body must include at least one field to update")

@@ -3,9 +3,9 @@ revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'win32'",
     "python_full_version < '3.14' and sys_platform == 'win32'",
@@ -713,7 +713,7 @@ requires-dist = [
     { name = "mcp", extras = ["cli"], specifier = ">=1.20.0,<2.0.0" },
     { name = "pydantic", specifier = ">=2.10.0,<3" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
-    { name = "ynab", specifier = ">=4.3.0,<5.0.0" },
+    { name = "ynab", specifier = ">=6.0.0,<7.0.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -1303,7 +1303,7 @@ wheels = [
 
 [[package]]
 name = "ynab"
-version = "4.3.0"
+version = "6.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -1312,7 +1312,7 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/69/30/a3f101c94b19930bca4e7214c05b54eb29aae0e85e32baa2385455cae786/ynab-4.3.0.tar.gz", hash = "sha256:ad3d0ca4680b6adda8485f86bafd73931b5cccd0b38f54e3d5dfc5f3d75191a1", size = 78812, upload-time = "2026-07-15T18:34:16.718Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a5/a8/f0e658fcd6c1ac4fa5b981487063d77052f925ea99907122c6ef9b91d9d5/ynab-6.0.0.tar.gz", hash = "sha256:f560e2a72c9fc2050a6183fc7ad0b3c57d4a33bf6cd811b106d09844abaf4a3f", size = 83433, upload-time = "2026-12-03T22:31:01.086Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/da/a0/c6a184553a9f0b65a9a81dff54091eff245ae40cdc726bdbf10c236dfa81/ynab-4.3.0-py3-none-any.whl", hash = "sha256:d509247a3d18de4752415a058f1714d349bab1682670038adc1261bcfd40d79e", size = 279859, upload-time = "2026-07-15T18:34:15.104Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/59/7b77daec68b59c9201ba6abf6e3eec2c9f401f796020d9c6dbd6b5b7519c/ynab-6.0.0-py3-none-any.whl", hash = "sha256:b61628ea3b9af48d3990ce01c8afea7c4b5aa38e956e084315d7c034225e3409", size = 289982, upload-time = "2026-12-03T22:30:59.661Z" },
 ]

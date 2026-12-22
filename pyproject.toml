@@ -36,6 +36,10 @@ Issues = "https://github.com/klauern/mcp-ynab/issues"
 line-length = 100
 target-version = "py312"
 
+[tool.ruff.lint]
+# Preserve the project's pre-0.17 checks independently of Ruff's changing defaults.
+select = ["E4", "E7", "E9", "F"]
+
 [project.scripts]
 mcp-ynab = "mcp_ynab:main"
 

@@ -159,10 +159,7 @@ for txn in uncategorized:
     grouped.setdefault(payee, []).append(txn.id)
 
 ranked = sorted(grouped.items(), key=lambda p: len(p[1]), reverse=True)
-return [
-    {"payee": payee, "count": len(ids), "sample_ids": ids[:3]}
-    for payee, ids in ranked[:LIMIT]
-]
+return [{"payee": payee, "count": len(ids), "sample_ids": ids[:3]} for payee, ids in ranked[:LIMIT]]
 ```
 
 ## Spending by payee — last 30 days

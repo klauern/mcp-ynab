@@ -1,6 +1,6 @@
 """mcp-ynab — Model Context Protocol server for the YNAB API.
 
-Exposes a CLI entry point (`mcp-ynab`) that runs the FastMCP server defined in
+Exposes a CLI entry point (`mcp-ynab`) that runs the MCP server defined in
 `mcp_ynab.server`.
 """
 

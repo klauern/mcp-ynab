@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from mcp.server.fastmcp import Context
+from mcp.server.mcpserver import Context
 
 from .. import server as _s
 from ..code_mode import build_spec, run_code, run_search

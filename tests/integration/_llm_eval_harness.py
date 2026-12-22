@@ -136,7 +136,7 @@ def mcp_tools_to_anthropic(mcp_tools: list[Any]) -> list[dict[str, Any]]:
             {
                 "name": tool.name,
                 "description": (getattr(tool, "description", None) or "")[:1024],
-                "input_schema": getattr(tool, "inputSchema", None)
+                "input_schema": getattr(tool, "input_schema", None)
                 or {"type": "object", "properties": {}},
             }
         )

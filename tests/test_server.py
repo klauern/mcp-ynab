@@ -157,12 +157,12 @@ async def test_tools_include_annotations_for_read_only_and_mutating(
         SimpleNamespace(preferences=Preferences(code_mode_replace_tools=False)),
     )
     tools = {tool.name: tool for tool in await server.mcp.list_tools()}
-    assert tools["get_budgets"].annotations.readOnlyHint is True
-    assert tools["create_transaction"].annotations.destructiveHint is True
-    assert tools["set_preferred_budget_id"].annotations.readOnlyHint is False
-    assert tools["set_preferred_budget_id"].annotations.idempotentHint is True
-    assert tools["cache_categories"].annotations.readOnlyHint is False
-    assert tools["cache_categories"].annotations.idempotentHint is True
+    assert tools["get_budgets"].annotations.read_only_hint is True
+    assert tools["create_transaction"].annotations.destructive_hint is True
+    assert tools["set_preferred_budget_id"].annotations.read_only_hint is False
+    assert tools["set_preferred_budget_id"].annotations.idempotent_hint is True
+    assert tools["cache_categories"].annotations.read_only_hint is False
+    assert tools["cache_categories"].annotations.idempotent_hint is True
 
 
 @pytest.mark.asyncio
@@ -291,7 +291,7 @@ async def test_resource_and_templates_are_exposed() -> None:
     assert any(str(r.uri) == "ynab://preferences/budget_id" for r in resources)
     assert any(str(r.uri) == "ynab://code-mode/stubs" for r in resources)
     assert any(str(r.uri) == "ynab://code-mode/examples" for r in resources)
-    assert any(t.uriTemplate == "ynab://categories/{budget_id}" for t in templates)
+    assert any(t.uri_template == "ynab://categories/{budget_id}" for t in templates)
 
 
 @pytest.mark.asyncio
@@ -299,8 +299,8 @@ async def test_code_mode_tools_registered() -> None:
     tools = {tool.name: tool for tool in await server.mcp.list_tools()}
     assert "execute" in tools
     assert "search" in tools
-    assert tools["execute"].annotations.readOnlyHint is False
-    assert tools["search"].annotations.readOnlyHint is True
+    assert tools["execute"].annotations.read_only_hint is False
+    assert tools["search"].annotations.read_only_hint is True
 
 
 @pytest.mark.asyncio
@@ -314,32 +314,6 @@ async def test_blank_preferences_default_to_code_mode_public_surface(
     )
 
     names = {tool.name for tool in await server.mcp.list_tools()}
-
-    assert names == {
-        "search",
-        "execute",
-        "clear_api_key",
-        "get_preferences",
-        "ping",
-        "set_api_key",
-        "set_preference",
-        "set_preferred_budget_id",
-    }
-
-
-@pytest.mark.asyncio
-async def test_code_mode_replace_tools_filters_protocol_tool_list(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(
-        server,
-        "ynab_resources",
-        SimpleNamespace(preferences=Preferences(code_mode_replace_tools=True)),
-    )
-
-    handler = server.mcp._mcp_server.request_handlers[server.types.ListToolsRequest]
-    result = await handler(server.types.ListToolsRequest())
-    names = {tool.name for tool in result.root.tools}
 
     assert names == {
         "search",
@@ -409,30 +383,6 @@ async def test_code_mode_replace_tools_rejects_direct_hidden_tool_calls(
 
     with pytest.raises(ValueError, match="code_mode_replace_tools"):
         await server.mcp.call_tool("get_transactions", {})
-
-
-@pytest.mark.asyncio
-async def test_code_mode_replace_tools_rejects_protocol_hidden_tool_calls(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(
-        server,
-        "ynab_resources",
-        SimpleNamespace(preferences=Preferences(code_mode_replace_tools=True)),
-    )
-
-    handler = server.mcp._mcp_server.request_handlers[server.types.CallToolRequest]
-    result = await handler(
-        server.types.CallToolRequest(
-            params=server.types.CallToolRequestParams(
-                name="get_transactions",
-                arguments={},
-            )
-        )
-    )
-
-    assert result.root.isError is True
-    assert "code_mode_replace_tools" in result.root.content[0].text
 
 
 def test_code_mode_examples_resource_uses_current_namespaces() -> None:

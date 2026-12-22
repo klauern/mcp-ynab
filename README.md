@@ -108,7 +108,7 @@ result = await ynab.write.bulk_categorize(assignments=assignments)
 return result
 ```
 
-The underlying direct tools still exist in the internal FastMCP registry so
+The underlying direct tools still exist in the internal MCPServer registry so
 Code Mode can dispatch through `ynab.read.*`, generate stubs, and build the
 search catalog. They are hidden from the public tool list by default. Set
 `code_mode_replace_tools=false` to restore the full direct-tool surface as an

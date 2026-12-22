@@ -32,7 +32,7 @@ from typing import (
 )
 
 import mcp.types as types
-from mcp.server.fastmcp import Context
+from mcp.server.mcpserver import Context
 from pydantic import Field
 from pydantic_core import to_jsonable_python
 
@@ -295,7 +295,7 @@ def api_adapter(
                     call_kwargs[_body_parameter_name(sdk_method, call_kwargs)] = validated_body
 
                 try:
-                    if resolved_annotations.readOnlyHint is True:
+                    if resolved_annotations.read_only_hint is True:
                         response = await _errors.run_with_retry(
                             lambda: sdk_method(**call_kwargs),
                             idempotent=True,

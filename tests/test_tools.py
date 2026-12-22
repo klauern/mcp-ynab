@@ -680,8 +680,8 @@ async def test_needs_attention_rejects_invalid_filter_type_via_mcp_layer(
     mock_ynab_apis: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Pydantic-via-FastMCP rejects out-of-Literal values before the tool runs."""
-    from mcp.server.fastmcp.exceptions import ToolError
+    """Pydantic-via-MCPServer rejects out-of-Literal values before the tool runs."""
+    from mcp.server.mcpserver.exceptions import ToolError
 
     monkeypatch.setattr(
         server,
@@ -2581,7 +2581,7 @@ async def test_ping_returns_user_id_on_success(
 
 
 class _FakeContext:
-    """Stand-in for FastMCP `Context` whose `elicit` returns a preset result."""
+    """Stand-in for MCPServer `Context` whose `elicit` returns a preset result."""
 
     def __init__(self, result: object) -> None:
         self._result = result

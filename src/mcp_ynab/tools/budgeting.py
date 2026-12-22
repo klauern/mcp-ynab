@@ -12,7 +12,7 @@ import logging
 from typing import Any, Dict, List, Literal, Optional, cast
 from uuid import UUID
 
-from mcp.server.fastmcp import Context
+from mcp.server.mcpserver import Context
 from ynab.api_client import ApiClient
 from ynab.models.account import Account
 from ynab.models.category_group_with_categories import CategoryGroupWithCategories

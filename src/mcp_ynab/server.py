@@ -1,6 +1,6 @@
-"""FastMCP server entry point and shared state for the YNAB MCP server.
+"""MCP server entry point and shared state for the YNAB MCP server.
 
-The `mcp` FastMCP instance lives here, along with the shared tool-annotation
+The `mcp` MCPServer instance lives here, along with the shared tool-annotation
 constants and the singleton `ynab_resources` store. Module-level imports of
 the YNAB SDK API classes (`PlansApi`, `AccountsApi`, `CategoriesApi`,
 `TransactionsApi`, `ExistingTransaction`, `PutTransactionWrapper`) are kept
@@ -12,7 +12,7 @@ Tool and resource handlers live in `mcp_ynab.tools.*` and
 `mcp_ynab.resources` and are imported at the bottom of this module. By that
 point `mcp`, `ynab_resources`, and the patched SDK names are all bound, so
 the submodules' `@mcp.tool` and `@mcp.resource` decorators can register
-against the FastMCP instance and resolve their dependencies.
+against the MCPServer instance and resolve their dependencies.
 """
 
 import logging
@@ -21,7 +21,7 @@ from typing import Optional
 
 import mcp.types as types
 from dotenv import load_dotenv
-from mcp.server.fastmcp import Context, FastMCP
+from mcp.server.mcpserver import Context, MCPServer
 from pydantic import BaseModel, Field
 from ynab.api_client import ApiClient
 
@@ -70,15 +70,41 @@ from .dry_run import install_dry_run_interceptor
 load_dotenv(verbose=True)
 logger = logging.getLogger(__name__)
 
-mcp: FastMCP = FastMCP("YNAB")
+
+class _YNABServer(MCPServer):
+    """Filter public SDK and protocol calls without changing internal Code Mode dispatch."""
+
+    async def list_tools(self) -> list[types.Tool]:
+        """Expose the configured public tool surface."""
+        tools = await super().list_tools()
+        if not ynab_resources.preferences.code_mode_replace_tools:
+            return tools
+        return [tool for tool in tools if tool.name in _CODE_MODE_REPLACEMENT_VISIBLE_TOOLS]
+
+    async def call_tool(
+        self, name: str, arguments: dict, context: Context | None = None
+    ) -> types.CallToolResult | types.InputRequiredResult:
+        """Reject direct calls to hidden tools before dispatch, preserving SDK context."""
+        if (
+            ynab_resources.preferences.code_mode_replace_tools
+            and name not in _CODE_MODE_REPLACEMENT_VISIBLE_TOOLS
+        ):
+            raise ValueError(
+                f"Tool {name!r} is hidden because code_mode_replace_tools is enabled. "
+                "Use execute instead."
+            )
+        return await super().call_tool(name, arguments, context)
+
+
+mcp = _YNABServer("YNAB")
 READ_ONLY_TOOL: types.ToolAnnotations = types.ToolAnnotations(
-    readOnlyHint=True, idempotentHint=True
+    read_only_hint=True, idempotent_hint=True
 )
 MUTATING_TOOL: types.ToolAnnotations = types.ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True
+    read_only_hint=False, destructive_hint=True
 )
 IDEMPOTENT_MUTATING_TOOL: types.ToolAnnotations = types.ToolAnnotations(
-    readOnlyHint=False, idempotentHint=True, destructiveHint=False
+    read_only_hint=False, idempotent_hint=True, destructive_hint=False
 )
 
 # Singleton resources store. Bound here (not in state.py) so that
@@ -261,80 +287,3 @@ _CODE_MODE_BOOTSTRAP_VISIBLE_TOOLS = frozenset(
 _CODE_MODE_REPLACEMENT_VISIBLE_TOOLS = (
     frozenset({"search", "execute"}) | _CODE_MODE_BOOTSTRAP_VISIBLE_TOOLS
 )
-_list_tools_without_code_mode_filter = mcp.list_tools
-_call_tool_without_code_mode_filter = mcp.call_tool
-
-
-def _code_mode_replacement_enabled() -> bool:
-    """Return whether the external tool surface should be filtered."""
-    return bool(ynab_resources.preferences.code_mode_replace_tools)
-
-
-async def _list_tools_with_code_mode_filter():
-    """List the compressed public surface while keeping direct tools registered internally."""
-    tools = await _list_tools_without_code_mode_filter()
-    if not _code_mode_replacement_enabled():
-        return tools
-    return [tool for tool in tools if tool.name in _CODE_MODE_REPLACEMENT_VISIBLE_TOOLS]
-
-
-async def _call_tool_with_code_mode_filter(name: str, arguments: dict):
-    """Reject public calls to hidden direct tools while preserving internal dispatch."""
-    if _code_mode_replacement_enabled() and name not in _CODE_MODE_REPLACEMENT_VISIBLE_TOOLS:
-        raise ValueError(
-            f"Tool {name!r} is hidden because code_mode_replace_tools is enabled. "
-            "Use execute instead."
-        )
-    return await _call_tool_without_code_mode_filter(name, arguments)
-
-
-setattr(mcp, "list_tools", _list_tools_with_code_mode_filter)
-setattr(mcp, "call_tool", _call_tool_with_code_mode_filter)
-
-# Code Mode compresses the public MCP surface, but the underlying FastMCP
-# registry intentionally remains populated. The `ynab.read.*`/`ynab.write.*`
-# proxy, generated stubs, and search catalog all dispatch through that internal
-# registry, while external clients see only search, execute, and bootstrap tools
-# unless `code_mode_replace_tools=false`.
-#
-# The instance-attribute patches above are exercised by tests that call
-# mcp.list_tools()/mcp.call_tool() directly.  The MCP protocol layer routes
-# through _mcp_server.request_handlers, which captured the original bound
-# methods at _setup_handlers() time and never observes instance-attribute
-# shadows.  Patch the request_handlers dict so the protocol path is filtered.
-_original_list_tools_rh = mcp._mcp_server.request_handlers[types.ListToolsRequest]
-_original_call_tool_rh = mcp._mcp_server.request_handlers[types.CallToolRequest]
-
-
-async def _filtered_list_tools_rh(req: types.ListToolsRequest) -> types.ServerResult:
-    result = await _original_list_tools_rh(req)
-    if not _code_mode_replacement_enabled():
-        return result
-    if not isinstance(result.root, types.ListToolsResult):
-        raise TypeError("List-tools handler returned an unexpected MCP result type.")
-    filtered = [t for t in result.root.tools if t.name in _CODE_MODE_REPLACEMENT_VISIBLE_TOOLS]
-    return types.ServerResult(types.ListToolsResult(tools=filtered))
-
-
-async def _filtered_call_tool_rh(req: types.CallToolRequest) -> types.ServerResult:
-    name = req.params.name
-    if _code_mode_replacement_enabled() and name not in _CODE_MODE_REPLACEMENT_VISIBLE_TOOLS:
-        return types.ServerResult(
-            types.CallToolResult(
-                content=[
-                    types.TextContent(
-                        type="text",
-                        text=(
-                            f"Tool {name!r} is hidden because code_mode_replace_tools is enabled. "
-                            "Use execute instead."
-                        ),
-                    )
-                ],
-                isError=True,
-            )
-        )
-    return await _original_call_tool_rh(req)
-
-
-mcp._mcp_server.request_handlers[types.ListToolsRequest] = _filtered_list_tools_rh
-mcp._mcp_server.request_handlers[types.CallToolRequest] = _filtered_call_tool_rh

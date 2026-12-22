@@ -461,10 +461,12 @@ async def test_update_category_omits_unset_fields_from_payload(
     await server.update_category("budget-1", "c-1", goal_target=25.0)
 
     _, _, wrapper = mock_ynab_apis.categories.update_category.call_args.args
-    # ExistingCategory serializes with exclude_none, so name/note/group and the
-    # other goal fields are absent from the payload — YNAB leaves them untouched.
     payload = wrapper.category.to_dict()
     assert payload == {"goal_target": 25_000}
+
+    await server.update_category("budget-1", "c-1", note="", goal_needs_whole_amount=False)
+    _, _, wrapper = mock_ynab_apis.categories.update_category.call_args.args
+    assert wrapper.to_dict() == {"category": {"note": "", "goal_needs_whole_amount": False}}
 
 
 @pytest.mark.asyncio

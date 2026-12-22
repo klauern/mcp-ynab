@@ -434,17 +434,17 @@ async def update_category(
     parsed_goal_date = (
         date.fromisoformat(goal_target_date) if goal_target_date is not None else None
     )
-    # ExistingCategory serializes with exclude_none, so only the fields set here
-    # reach the wire; omitted fields are left untouched by YNAB's PATCH.
+    # SDK 6 sends explicitly supplied None as null, which can clear a goal.
+    fields = {
+        "name": name,
+        "note": note,
+        "category_group_id": category_group_id,
+        "goal_target": goal_target_milliunits,
+        "goal_target_date": parsed_goal_date,
+        "goal_needs_whole_amount": goal_needs_whole_amount,
+    }
     wrapper = PatchCategoryWrapper(
-        category=ExistingCategory(
-            name=name,
-            note=note,
-            category_group_id=cast(Optional[UUID], category_group_id),
-            goal_target=goal_target_milliunits,
-            goal_target_date=parsed_goal_date,
-            goal_needs_whole_amount=goal_needs_whole_amount,
-        )
+        category=ExistingCategory.model_validate({k: v for k, v in fields.items() if v is not None})
     )
     async with await _s.get_ynab_client() as client:
         cats = _s.CategoriesApi(client)

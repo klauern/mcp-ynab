@@ -355,15 +355,18 @@ async def create_transaction(
             if not ok:
                 return {"cancelled": True, "reason": "user_declined_confirmation"}
 
-        # Create transaction data
+        # Omit absent fields rather than sending explicit nulls under SDK 6.
+        optional = {
+            "payee_name": payee_name,
+            "payee_id": payee_id,
+            "memo": memo,
+            "category_id": category_id,
+        }
         transaction = NewTransaction(
             account_id=cast(UUID, account_id),
             date=txn_date,
             amount=amount_milliunits,
-            payee_name=payee_name,
-            payee_id=cast(Optional[UUID], payee_id),
-            memo=memo,
-            category_id=cast(Optional[UUID], category_id),
+            **{k: v for k, v in optional.items() if v is not None},
         )
 
         wrapper = PostTransactionsWrapper(transaction=transaction)

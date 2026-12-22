@@ -1153,6 +1153,8 @@ async def test_create_transaction_uses_preferred_budget_id_when_set(
     mock_ynab_apis.budgets.get_plans.assert_not_called()
     call = mock_ynab_apis.transactions.create_transaction.call_args
     assert call.args[0] == "preferred-b"
+    payload = call.args[1].transaction.to_dict()
+    assert not {"payee_id", "memo", "category_id"}.intersection(payload)
 
 
 @pytest.mark.asyncio

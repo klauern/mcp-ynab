@@ -1,4 +1,4 @@
-"""Contracts against the installed YNAB SDK (pinned ynab>=4.3,<5).
+"""Contracts against the installed YNAB SDK.
 
 These tests pin the OpenAPI 1.86 surface the server relies on so an SDK
 upgrade cannot silently regress date-range semantics, goal modeling, or

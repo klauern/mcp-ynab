@@ -190,7 +190,7 @@ async def test_update_transaction_validates_flat_body_and_serializes_response(
     result = await api_update_transaction(
         plan_id="budget-1",
         transaction_id="txn-1",
-        body={"memo": "new", "amount": -3200, "approved": True},
+        body={"memo": "new", "amount": -3200, "approved": True, "category_id": None},
     )
 
     wrapper = mock_ynab_apis.transactions.update_transaction.call_args.kwargs["data"]
@@ -198,6 +198,7 @@ async def test_update_transaction_validates_flat_body_and_serializes_response(
     assert wrapper.transaction.memo == "new"
     assert wrapper.transaction.amount == -3200
     assert wrapper.transaction.approved is True
+    assert "category_id" not in wrapper.transaction.to_dict()
     assert result["server_knowledge"] == 22
     assert result["transaction"]["memo"] == "new"
 

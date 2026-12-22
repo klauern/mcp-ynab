@@ -36,6 +36,10 @@ Issues = "https://github.com/klauern/mcp-ynab/issues"
 line-length = 100
 target-version = "py312"
 
+[tool.ruff.lint]
+# Preserve the project's pre-0.17 checks independently of Ruff's changing defaults.
+select = ["E4", "E7", "E9", "F"]
+
 [project.scripts]
 mcp-ynab = "mcp_ynab:main"
 
@@ -61,7 +65,7 @@ dev = [
   "pytest>=9.0.3",
   "pytest-asyncio>=0.25.3",
   "pytest-cov>=6.0.0",
-  "ruff>=0.9.4",
+  "ruff>=0.17.6",
   "mypy>=1.15.0",
   "interrogate>=1.7.0",
   # Drives the LLM-eval integration tests (tests/integration/test_llm_evals.py).

@@ -460,9 +460,9 @@ def test_code_mode_examples_missing_file_raises_specific_error(
     monkeypatch.setattr(
         server.resources.Path,
         "is_file",
-        lambda self: False
-        if str(self).endswith("code-mode-examples.md")
-        else original_is_file(self),
+        lambda self: (
+            False if str(self).endswith("code-mode-examples.md") else original_is_file(self)
+        ),
     )
 
     with pytest.raises(FileNotFoundError, match="Code Mode examples file not found"):
